@@ -1,0 +1,65 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Kiem tra loi mo hinh
+        run: node test/core.test.js
+
+      - name: Build APK
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT=$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)
+          PLAT=$(ls -d "$SDK"/platforms/android-*/ | grep -E 'android-[0-9]+/$' | sort -V | tail -1)
+          AJAR="$PLAT/android.jar"
+          API=$(basename "$PLAT" | sed 's/android-//')
+          echo "build-tools: $BT  platform: $PLAT"
+          W=build; rm -rf $W
+          mkdir -p $W/assets $W/gen $W/classes $W/dex
+          cp -r app/index.html app/*.js app/vendor app/icon-192.png app/icon-180.png app/manifest.webmanifest $W/assets/
+
+          "$BT/aapt2" compile --dir android/res -o $W/res.zip
+          "$BT/aapt2" link -o $W/base.apk -I "$AJAR" --manifest android/AndroidManifest.xml -A $W/assets \
+            --java $W/gen --min-sdk-version 26 --target-sdk-version "$API" \
+            --version-code ${{ github.run_number }} --version-name 0.1.${{ github.run_number }} $W/res.zip
+          javac -encoding UTF-8 --release 8 -Xlint:-options -nowarn -classpath "$AJAR" -d $W/classes \
+            $(find android/src $W/gen -name '*.java')
+          (cd $W/classes && jar cf ../classes.jar .)
+          "$BT/d8" --lib "$AJAR" --min-api 26 --output $W/dex $W/classes.jar
+          (cd $W/dex && zip -q -j ../base.apk classes.dex)
+          "$BT/zipalign" -f -p 4 $W/base.apk $W/aligned.apk
+          # khoá ký lấy từ secret KEYSTORE_B64; chưa có thì ký tạm, khi cập nhật phải gỡ bản cũ
+          if [ -n "${KEYSTORE_B64:-}" ]; then echo "$KEYSTORE_B64" | base64 -d > $W/release.jks
+          else keytool -genkeypair -keystore $W/release.jks -storepass android -keypass android -alias nhadep -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Nha Dep"; fi
+          "$BT/apksigner" sign --ks $W/release.jks --ks-pass pass:android --key-pass pass:android \
+            --ks-key-alias nhadep --out NhaDep.apk $W/aligned.apk
+          "$BT/apksigner" verify --print-certs NhaDep.apk
+          ls -la NhaDep.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Nha Dep ${{ github.run_number }}
+          make_latest: true
+          files: NhaDep.apk

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhà Đẹp</title>
+<meta name="claude:search" content="Công cụ dựng thiết kế nhà 3D từ mô tả, ảnh thửa đất hoặc bản vẽ tay. Người dùng kéo sửa mặt bằng, đổi kiểu mặt tiền, mái, màu sơn, mã gạch, nội thất, xem 3D và trong phòng, xem dự toán và kiểm tra lỗi, rồi gửi link cho người khác sửa tiếp. Giống phần mềm thiết kế nhà, sơ đồ mặt bằng, floor planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191d1c);--soft:light-dark(#f1f2f0,#242a28);--line:light-dark(#d9dcd8,#39413e);--ink:light-dark(#1b211f,#edf0ee);--mut:light-dark(#59625e,#a5afab);--ac:light-dark(#b23f26,#f0835f);--acbg:light-dark(#b23f26,#c24a2e);--ok:light-dark(#1d6b57,#6fcbb0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:40px}
+button:hover{border-color:var(--mut)}button:disabled{opacity:.4;cursor:default}
+button.p{background:var(--acbg);border-color:var(--acbg);color:#fff;font-weight:600}button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;font-size:16px;min-height:42px}
+textarea{resize:vertical}input[type=range]{padding:0;border:0;accent-color:var(--ac);min-height:32px}input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ac)}input[type=color]{padding:3px;width:56px!important;flex:none!important}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+h2{font-size:19px;line-height:1.2;margin:0 0 10px}h3{font-size:15px;margin:22px 0 8px}p{margin:0 0 10px}.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 400px;grid-template-areas:"h h" "v p"}
+#app.full{grid-template-columns:minmax(0,1fr) 0}#app.full #panel{display:none}
+header{grid-area:h;display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+header svg.logo{width:28px;height:28px;flex:none}header #name{border-color:transparent;font-weight:600;max-width:340px;background:transparent}header #name:hover{border-color:var(--line)}
+header .sp{flex:1}header button{flex:none}
+#vp{grid-area:v;position:relative;overflow:hidden;background:#cfe0e6 center/cover no-repeat;touch-action:none}
+#gl,#plan{position:absolute;inset:0}#gl canvas{display:block;touch-action:none}#plan{background:var(--bg);display:none}#plan svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.bar{position:absolute;display:flex;gap:6px;z-index:3;pointer-events:none}.bar>*{pointer-events:auto}
+#modes{top:10px;left:10px;right:10px;flex-wrap:wrap}#modes .sub{display:flex;gap:6px;flex-wrap:wrap}.seg{flex:none}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;box-shadow:0 1px 5px #0003}.seg button{border:0;background:none;border-radius:7px;padding:5px 11px;min-height:36px;white-space:nowrap}.seg button.on{background:var(--ink);color:var(--bg)}
+#cmd{left:10px;right:10px;bottom:10px;justify-content:center}#cmd form{display:flex;gap:6px;background:var(--bg);padding:5px;border-radius:12px;box-shadow:0 2px 12px #0003;width:min(560px,100%)}#cmd input{border:0;background:none}
+#panel{grid-area:p;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+#tabs{position:relative;display:flex;overflow-x:auto;border-bottom:1px solid var(--line);flex:none;scrollbar-width:none}#tabs button{flex:none;border:0;border-radius:0;border-bottom:3px solid transparent;background:none;white-space:nowrap;padding:10px 12px;color:var(--mut)}#tabs button.on{color:var(--ink);border-color:var(--ac);font-weight:600}
+#body{overflow:auto;padding:16px 16px 40px;flex:1;overscroll-behavior:contain}
+.g2,.g3,.g4{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+label.f{display:block;font-size:14px;color:var(--mut)}label.f>input,label.f>select,label.f>textarea{display:block;margin-top:3px;color:var(--ink)}label.c{display:flex;gap:9px;align-items:center;min-height:40px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>input,.row>select{flex:1;width:auto}
+.sw{border:2px solid transparent;padding:3px;border-radius:10px;background:none;text-align:left;font-size:13px;line-height:1.3;min-height:0;display:block}.sw i{display:block;height:52px;border-radius:7px;background-size:cover;border:1px solid var(--line);margin-bottom:4px}.sw.on{border-color:var(--ac);background:var(--soft);color:var(--ink)}.sw b{font-weight:600}
+.sty{padding:6px;text-align:left}.sty svg{width:100%;height:auto;display:block;border-radius:6px;margin-bottom:5px}.sty.on{background:var(--soft);color:var(--ink);border:2px solid var(--ac);padding:5px}
+.drop{display:grid;place-items:center;text-align:center;border:1.5px dashed var(--mut);border-radius:10px;min-height:92px;padding:8px;font-size:14px;cursor:pointer;background:var(--soft) center/cover;position:relative;overflow:hidden}.drop input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.drop.has{color:#fff;text-shadow:0 1px 4px #000;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}th{font-weight:600;color:var(--mut)}
+.big{font-size:32px;line-height:1.1;font-weight:700}.box{background:var(--soft);border-radius:10px;padding:12px;margin:0 0 12px}
+.ck{display:block;width:100%;text-align:left;margin-bottom:8px;border-left:0}.ck b{display:block}.ck.l2 b{color:var(--ac)}
+.rm{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;margin-bottom:6px}.rm i{width:14px;height:14px;border-radius:4px;flex:none;margin-top:4px;border:1px solid #0003}.rm span{flex:1}
+.scroll{overflow-x:auto}.note{border-bottom:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:6;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:none;gap:10px;align-items:center;max-width:min(92%,560px);width:max-content;box-shadow:0 3px 14px #0005;font-size:14px}#toast button{background:none;color:inherit;border-color:currentColor;min-height:34px;padding:4px 10px;flex:none}
+#dlg{position:fixed;inset:0;background:#0008;z-index:20;display:none;place-items:center;padding:14px}#dlg>div{background:var(--bg);border-radius:14px;padding:18px;width:min(560px,100%);max-height:92vh;overflow:auto}
+#wait{position:absolute;inset:0;z-index:8;display:none;place-items:center;background:#0006;color:#fff;font-weight:600;text-align:center;padding:20px}#wait button{color:var(--ink);margin-top:10px}
+#boot{position:absolute;inset:0;display:grid;place-items:center;color:#2b4650;z-index:1}
+#sheet{display:none}
+@media(max-width:860px){#app{grid-template:auto minmax(0,46fr) minmax(0,54fr)/minmax(0,1fr);grid-template-areas:"h" "v" "p"}#app.full{grid-template-rows:auto minmax(0,1fr) 0;grid-template-columns:minmax(0,1fr)}#panel{border-left:0;border-top:1px solid var(--line)}header{padding:6px 8px;gap:5px}header .lb{display:none}header button{padding:8px 10px}.seg button{padding:4px 8px;font-size:14px}#modes{gap:5px;top:6px;left:0;right:0;padding-left:6px}#modes .sub{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding:0 6px 4px 0}#cmd{bottom:6px;left:6px;right:6px}#body{padding-bottom:max(30px,env(safe-area-inset-bottom))}#tabs button{padding:9px 11px}}
+@media print{@page{size:A4;margin:12mm}html,body{height:auto;overflow:visible;background:#fff;color:#111}#app,#dlg{display:none!important}#sheet{display:block}#sheet h1{font-size:24px;margin:0 0 6px}#sheet img{width:100%;height:88mm;object-fit:cover;border-radius:4px}#sheet .pl{break-inside:avoid;break-before:page}#sheet .pl svg{width:100%;height:215mm}#sheet table{color:#111}#sheet td{padding:4px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15 16 4l13 11v2H3z" fill="#b23f26"/><path d="M6 17h20v11H6z" fill="#2e5c61"/><path d="M13 20h6v8h-6z" fill="#f2e3c4"/></svg>
+<input id="name" aria-label="Tên ngôi nhà" maxlength="60">
+<span class="sp"></span>
+<button id="undo" aria-label="Hoàn tác" title="Hoàn tác (Ctrl+Z)">↶</button><button id="redo" aria-label="Làm lại" title="Làm lại (Ctrl+Y)">↷</button>
+<button id="list" title="Các thiết kế đã lưu"><span class="lb">Thiết kế </span>☰</button><button class="p" id="share">Gửi link</button>
+</header>
+<main id="vp">
+<div id="gl"></div><div id="boot">Đang dựng nhà…</div><div id="plan"></div>
+<div class="bar" id="modes"></div>
+<div class="bar" id="cmd"><form id="cmdf"><input id="cmdi" aria-label="Nói điều muốn đổi" placeholder="Nói điều muốn đổi: thêm 1 tầng, mái Thái, tường xanh rêu" autocomplete="off"><button class="p">Đổi</button></form></div>
+<div id="toast" role="status"></div><div id="wait"><div><div id="waitt"></div><button id="waitx">Dừng</button></div></div>
+</main>
+<aside id="panel"><nav id="tabs"></nav><div id="body"></div></aside>
+</div>
+<div id="dlg"><div role="dialog" aria-modal="true"></div></div>
+<div id="sheet"></div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/GLTFExporter.js"></script>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="scene.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
